@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium TV Gallery</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-green: #2ecc71;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: #fff;
+            overflow-x: hidden;
+            height: 100%;
+        }
+
+        .hidden { display: none !important; }
+
+        /* --- СТОРІНКА 1: КАРУСЕЛЬ --- */
+        #catalog-page {
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fdfdfd;
+        }
+
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 80vh;
+            gap: 20px;
+            perspective: 1000px;
+        }
+
+        .tv-card {
+            width: 60vw;
+            height: 60vh;
+            flex-shrink: 0;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0.4;
+            transform: scale(0.7);
+        }
+
+        .tv-card.active {
+            opacity: 1;
+            transform: scale(1.1);
+            z-index: 2;
+        }
+
+        .tv-card img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 20px 30px rgba(0,0,0,0.1));
+        }
+
+        /* --- СТОРІНКА 2: ДЕТАЛІ --- */
+        .product-container {
+            padding: 40px 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            text-align: center;
+        }
+
+        #selected-img {
+            width: 100%;
+            max-height: 40vh;
+            object-fit: contain;
+            margin-bottom: 40px;
+        }
+
+        .option-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        /* Стилі для вибраних елементів */
+        .color-dot {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: 0.3s;
+        }
+        .color-dot.selected {
+            border-color: #000;
+            transform: scale(1.1);
+        }
+
+        .size-btn {
+            padding: 15px 30px;
+            border: 2px solid #eee;
+            background: #fff;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        .size-btn.selected {
+            background: #000;
+            color: #fff;
+            border-color: #000;
+        }
+
+        /* Повзунок */
+        .slider-container { margin: 60px 0; }
+        #month-value { font-size: 32px; font-weight: bold; display: block; margin-bottom: 10px; }
+        .slider { width: 100%; appearance: none; height: 4px; background: #eee; outline: none; }
+        .slider::-webkit-slider-thumb {
+            appearance: none; width: 30px; height: 30px; background: #000; border-radius: 50%; cursor: pointer;
+        }
+
+        .action-btn {
+            background: #000;
+            color: #fff;
+            border: none;
+            padding: 25px 80px;
+            font-size: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        /* --- ФІНАЛ --- */
+        #success-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+
+        .big-checkmark {
+            width: 200px;
+            height: 200px;
+            color: var(--primary-green);
+            stroke-width: 4;
+            stroke: currentColor;
+            fill: none;
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            animation: drawCheck 0.8s ease-out forwards;
+        }
+
+        @keyframes drawCheck {
+            to { stroke-dashoffset: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="catalog-page">
+        <div class="slider-wrapper" id="main-slider">
+            </div>
+    </div>
+
+    <div id="details-page" class="hidden">
+        <div class="product-container">
+            <img id="selected-img" src="" alt="TV">
+            
+            <div class="option-group" id="color-picker">
+                <div class="color-dot selected" style="background: #111;" onclick="selectOption(this, 'color')"></div>
+                <div class="color-dot" style="background: #ccc;" onclick="selectOption(this, 'color')"></div>
+                <div class="color-dot" style="background: #223344;" onclick="selectOption(this, 'color')"></div>
+            </div>
+
+            <div class="option-group" id="size-picker">
+                <button class="size-btn selected" onclick="selectOption(this, 'size')">55"</button>
+                <button class="size-btn" onclick="selectOption(this, 'size')">65"</button>
+                <button class="size-btn" onclick="selectOption(this, 'size')">77"</button>
+                <button class="size-btn" onclick="selectOption(this, 'size')">98"</button>
+            </div>
+
+            <div class="slider-container">
+                <span id="month-value">23</span>
+                <input type="range" min="8" max="38" value="23" class="slider" id="month-slider">
+            </div>
+
+            <button class="action-btn" onclick="finishAll()">Get insights</button>
+        </div>
+    </div>
+
+    <div id="success-overlay" class="hidden">
+        <svg class="big-checkmark" viewBox="0 0 52 52">
+            <path d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+        </svg>
+    </div>
+
+    <script>
+        const images = [
+            'https://i.ibb.co/99cMsdV9/73ecdcbdc4a66c013e0f8d1e1ce2276d.jpg',
+            'https://i.ibb.co/4RqBHYKw/81c123ca3450a00a1ae8446103a37293.jpg',
+            'https://i.ibb.co/NdFDd7Nw/a6bd61ebc075d65187bb53919090e9fd.jpg',
+            'https://i.ibb.co/RppHg4N4/c78a12cf6c5d3b5c2d6951e3651de2af.jpg',
+            'https://i.ibb.co/CyLZRm8/0c28ad298fd0564f6016b8cb8b8f2b11.jpg',
+            'https://i.ibb.co/hFGvvNrc/5780ac2b64c9f4177054455119124a8e.jpg'
+        ];
+
+        let currentIndex = 0;
+        const sliderWrapper = document.getElementById('main-slider');
+
+        // Ініціалізація каруселі
+        function renderSlider() {
+            sliderWrapper.innerHTML = '';
+            images.forEach((src, index) => {
+                const card = document.createElement('div');
+                card.className = `tv-card ${index === currentIndex ? 'active' : ''}`;
+                card.innerHTML = `<img src="${src}">`;
+                
+                card.onclick = () => {
+                    if (index === currentIndex) {
+                        goToDetails(src);
+                    } else {
+                        currentIndex = index;
+                        renderSlider();
+                    }
+                };
+                sliderWrapper.appendChild(card);
+            });
+        }
+
+        // Керування вибором (колір/розмір)
+        function selectOption(el, type) {
+            const parent = el.parentElement;
+            parent.querySelectorAll(type === 'color' ? '.color-dot' : '.size-btn')
+                  .forEach(item => item.classList.remove('selected'));
+            el.classList.add('selected');
+        }
+
+        // Перехід на деталі
+        function goToDetails(src) {
+            document.getElementById('catalog-page').style.transform = 'scale(2)';
+            document.getElementById('catalog-page').style.opacity = '0';
+            
+            setTimeout(() => {
+                document.getElementById('catalog-page').classList.add('hidden');
+                document.getElementById('details-page').classList.remove('hidden');
+                document.getElementById('selected-img').src = src;
+                window.scrollTo(0,0);
+            }, 500);
+        }
+
+        // Слайдер місяців
+        const mSlider = document.getElementById('month-slider');
+        const mValue = document.getElementById('month-value');
+        mSlider.oninput = () => mValue.innerText = mSlider.value;
+
+        // Фінал
+        function finishAll() {
+            confetti({
+                particleCount: 200,
+                spread: 90,
+                origin: { y: 0.6 },
+                colors: ['#2ecc71', '#000000', '#ffffff']
+            });
+
+            setTimeout(() => {
+                document.getElementById('success-overlay').classList.remove('hidden');
+            }, 600);
+        }
+
+        renderSlider();
+
+        // Додаємо гортання колесиком або стрілками
+        window.onkeydown = (e) => {
+            if (e.key === "ArrowRight" && currentIndex < images.length - 1) { currentIndex++; renderSlider(); }
+            if (e.key === "ArrowLeft" && currentIndex > 0) { currentIndex--; renderSlider(); }
+        };
+    </script>
+</body>
+</html>
